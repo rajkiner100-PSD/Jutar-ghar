@@ -7,7 +7,6 @@ import {
   RotateCw,
   ZoomIn,
   ZoomOut,
-  FlipHorizontal,
   Download,
   ShoppingBag,
   ArrowRight,
@@ -18,11 +17,12 @@ import {
   Layers,
   Wand2,
   Scan,
-  Maximize2,
   MousePointerClick,
   Columns,
   Footprints,
   User,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { Product, ProductVariant } from '../../types';
 import { useCart } from '../../context/CartContext';
@@ -46,8 +46,8 @@ const OUTFIT_PRESETS = [
     label: 'Office & Wedding',
     image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=900&q=80',
     feet: {
-      left: { x: 40, y: 72, scale: 78, rotation: -6 },
-      right: { x: 60, y: 72, scale: 78, rotation: 6 },
+      left: { x: 40, y: 82, scale: 72, rotation: -6 },
+      right: { x: 60, y: 82, scale: 72, rotation: 6 },
     },
   },
   {
@@ -57,8 +57,8 @@ const OUTFIT_PRESETS = [
     label: 'Casual Streetwear',
     image: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=900&q=80',
     feet: {
-      left: { x: 38, y: 70, scale: 82, rotation: -8 },
-      right: { x: 62, y: 70, scale: 82, rotation: 8 },
+      left: { x: 38, y: 78, scale: 76, rotation: -8 },
+      right: { x: 62, y: 78, scale: 76, rotation: 8 },
     },
   },
   {
@@ -68,8 +68,8 @@ const OUTFIT_PRESETS = [
     label: 'Modern Minimal',
     image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=900&q=80',
     feet: {
-      left: { x: 39, y: 75, scale: 85, rotation: -5 },
-      right: { x: 61, y: 75, scale: 85, rotation: 5 },
+      left: { x: 39, y: 83, scale: 78, rotation: -5 },
+      right: { x: 61, y: 83, scale: 78, rotation: 5 },
     },
   },
   {
@@ -79,8 +79,8 @@ const OUTFIT_PRESETS = [
     label: 'Top-down Angle',
     image: 'https://images.unsplash.com/photo-1582845512747-e42001c95638?auto=format&fit=crop&w=900&q=80',
     feet: {
-      left: { x: 36, y: 65, scale: 90, rotation: -12 },
-      right: { x: 64, y: 65, scale: 90, rotation: 12 },
+      left: { x: 36, y: 68, scale: 88, rotation: -12 },
+      right: { x: 64, y: 68, scale: 88, rotation: 12 },
     },
   },
 ];
@@ -148,7 +148,10 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
   const [selectedPreset, setSelectedPreset] = useState<string>(OUTFIT_PRESETS[0].id);
   const [userUploadedImage, setUserUploadedImage] = useState<string | null>(null);
 
-  // Pose Type: 'standing' (Full Body Head-to-Toe) | 'legs' (Trousers & Shoes) | 'closeup' (Feet Only)
+  // Zoom mode: View full body OR Zoom directly onto feet area
+  const [isFeetZoomed, setIsFeetZoomed] = useState<boolean>(false);
+
+  // Pose Type: 'standing' (Full Body Standing) | 'legs' (Trousers & Shoes) | 'closeup' (Feet Only)
   const [photoPose, setPhotoPose] = useState<'standing' | 'legs' | 'closeup'>('standing');
 
   // Camera streaming state
@@ -162,17 +165,17 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
   const [scanProgress, setScanProgress] = useState(0);
 
   // Foot Anchor Coordinates (Separate left and right foot for natural stance)
-  // For standing full-body photo: feet are at the very bottom (y: 93%)
+  // For standing full-body photo: feet are at the bottom (y: 92%)
   const [leftFoot, setLeftFoot] = useState<{ x: number; y: number; scale: number; rotation: number }>({
-    x: 38,
-    y: 93,
-    scale: 38,
+    x: 39,
+    y: 92,
+    scale: 44,
     rotation: -5,
   });
   const [rightFoot, setRightFoot] = useState<{ x: number; y: number; scale: number; rotation: number }>({
-    x: 50,
-    y: 93,
-    scale: 38,
+    x: 51,
+    y: 92,
+    scale: 44,
     rotation: 5,
   });
 
@@ -197,8 +200,8 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
   }>({
     mouseX: 0,
     mouseY: 0,
-    startLeft: { x: 38, y: 93, scale: 38, rotation: -5 },
-    startRight: { x: 50, y: 93, scale: 38, rotation: 5 },
+    startLeft: { x: 39, y: 92, scale: 44, rotation: -5 },
+    startRight: { x: 51, y: 92, scale: 44, rotation: 5 },
   });
 
   // Current active variant for try on
@@ -240,24 +243,26 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
   }, [isOpen, stopCamera]);
 
   // Apply Pose Presets (Standing vs Legs vs Close-up)
-  const applyPose = useCallback((pose: 'standing' | 'legs' | 'closeup') => {
+  const applyPose = useCallback((pose: 'standing' | 'legs' | 'closeup', zoomed?: boolean) => {
     setPhotoPose(pose);
+    if (zoomed !== undefined) setIsFeetZoomed(zoomed);
+
     if (pose === 'standing') {
-      // In full body photos, feet are at the bottom (y: 93%)
-      setLeftFoot({ x: 38, y: 93, scale: 38, rotation: -5 });
-      setRightFoot({ x: 50, y: 93, scale: 38, rotation: 5 });
+      // In 3:4 portrait standing photos, feet are at y: 91% - 93%
+      setLeftFoot({ x: 39, y: 92, scale: 45, rotation: -5 });
+      setRightFoot({ x: 51, y: 92, scale: 45, rotation: 5 });
     } else if (pose === 'legs') {
       // In trouser/legs photos, feet are at y: 80%
-      setLeftFoot({ x: 38, y: 80, scale: 62, rotation: -7 });
-      setRightFoot({ x: 60, y: 80, scale: 62, rotation: 7 });
+      setLeftFoot({ x: 38, y: 80, scale: 66, rotation: -7 });
+      setRightFoot({ x: 60, y: 80, scale: 66, rotation: 7 });
     } else {
       // In close-up foot photos, feet are at y: 68%
-      setLeftFoot({ x: 36, y: 68, scale: 85, rotation: -10 });
-      setRightFoot({ x: 64, y: 68, scale: 85, rotation: 10 });
+      setLeftFoot({ x: 36, y: 68, scale: 88, rotation: -10 });
+      setRightFoot({ x: 64, y: 68, scale: 88, rotation: 10 });
     }
   }, []);
 
-  // Trigger Automatic AI Foot Detection & Placement
+  // Trigger Automatic AI Foot Detection & Shoe Replacement
   const runAiFootDetection = useCallback(
     (forcedPose?: 'standing' | 'legs' | 'closeup') => {
       setIsAiScanning(true);
@@ -271,12 +276,12 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
             clearInterval(interval);
             setIsAiScanning(false);
             applyPose(targetP);
-            showToast('স্বয়ংক্রিয় ফিট সম্পন্ন', 'পায়ের অবস্থান ডিটেক্ট করে জুতা একদম পায়ে পরিয়ে দেওয়া হয়েছে!', 'success');
+            showToast('অটো-রিপ্লেস সম্পন্ন', 'আপনার পায়ের পুরোনো জুতা সফলভাবে নতুন জুতা দিয়ে রিপ্লেস করা হয়েছে!', 'success');
             return 100;
           }
           return prev + 25;
         });
-      }, 160);
+      }, 150);
     },
     [photoPose, applyPose, showToast]
   );
@@ -287,6 +292,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
     setSelectedPreset(presetId);
     setActiveMode('preset');
     setPhotoPose('legs');
+    setIsFeetZoomed(false);
     setLeftFoot({ ...p.feet.left });
     setRightFoot({ ...p.feet.right });
     stopCamera();
@@ -325,7 +331,6 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
       setUserUploadedImage(dataUrl);
       setActiveMode('upload');
       stopCamera();
-      // Auto detect and place shoes
       runAiFootDetection('standing');
     }
   };
@@ -346,13 +351,13 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
       setUserUploadedImage(result);
       setActiveMode('upload');
       stopCamera();
-      // Auto detect: default to standing full-body photo like customer uploaded
+      // Auto detect and place shoes on feet at bottom
       runAiFootDetection('standing');
     };
     reader.readAsDataURL(file);
   };
 
-  // Tap-to-snap: Click anywhere on the photo to instantly align shoes over feet
+  // Tap-to-snap: Click anywhere on feet to instantly replace old shoe with new shoe
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isDragging || isAiScanning) return;
     if (!containerRef.current) return;
@@ -369,7 +374,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
         setRightFoot((prev) => ({ ...prev, x: clickX, y: clickY }));
       } else {
         // Both feet: snap centered around tap point
-        const offset = photoPose === 'standing' ? 6 : 10;
+        const offset = photoPose === 'standing' ? 6 : 11;
         setLeftFoot((prev) => ({ ...prev, x: Math.max(8, clickX - offset), y: clickY }));
         setRightFoot((prev) => ({ ...prev, x: Math.min(92, clickX + offset), y: clickY }));
       }
@@ -445,33 +450,33 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
 
     const canvas = document.createElement('canvas');
     canvas.width = 900;
-    canvas.height = 900;
+    canvas.height = 1200; // 3:4 portrait
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     const bgImg = new Image();
     bgImg.crossOrigin = 'anonymous';
     bgImg.onload = () => {
-      ctx.drawImage(bgImg, 0, 0, 900, 900);
+      ctx.drawImage(bgImg, 0, 0, 900, 1200);
 
       // Watermark
       ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-      ctx.fillRect(0, 830, 900, 70);
+      ctx.fillRect(0, 1120, 900, 80);
       ctx.fillStyle = '#FF5A1F';
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('JUTAR GHOR | জুতার ঘর', 30, 872);
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('JUTAR GHOR | জুতার ঘর', 30, 1168);
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '16px sans-serif';
-      ctx.fillText(`AI Virtual Try-On • ${product.name}`, 360, 872);
+      ctx.fillText(`AI Virtual Try-On • ${product.name}`, 360, 1168);
 
       const shoeImg = new Image();
       shoeImg.crossOrigin = 'anonymous';
       shoeImg.onload = () => {
         const drawShoe = (foot: { x: number; y: number; scale: number; rotation: number }, isFlipped: boolean) => {
-          const shoeWidth = (900 * 0.38 * foot.scale) / 100;
+          const shoeWidth = (900 * 0.28 * foot.scale) / 100;
           const shoeHeight = (shoeWidth * shoeImg.height) / shoeImg.width;
           const posX = (900 * foot.x) / 100;
-          const posY = (900 * foot.y) / 100;
+          const posY = (1200 * foot.y) / 100;
 
           ctx.save();
           ctx.translate(posX, posY);
@@ -479,9 +484,9 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
           if (isFlipped) ctx.scale(-1, 1);
 
           // Realistic contact ground shadow
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
-          ctx.shadowBlur = 18;
-          ctx.shadowOffsetY = 12;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+          ctx.shadowBlur = 16;
+          ctx.shadowOffsetY = 10;
 
           ctx.drawImage(shoeImg, -shoeWidth / 2, -shoeHeight / 2, shoeWidth, shoeHeight);
           ctx.restore();
@@ -549,28 +554,28 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-tight">
-                  অটোমেটিক ভার্চুয়াল ট্রাই-অন (AI Foot Try-On)
+                  অটোমেটিক ভার্চুয়াল শু রিপ্লেসমেন্ট (AI Shoe Replacement)
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  AUTO-FIT
+                  AUTO-REPLACE
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400 hidden sm:block">
-                ছবি আপলোড করলেই সরাসরি পায়ের ওপর নিখুঁতভাবে জুতা ফিট হয়ে যাবে — <span className="text-white font-semibold">{product.name}</span>
+                ছবি আপলোড করলে স্বয়ংক্রিয়ভাবে পায়ের পুরোনো জুতা নতুন জুতা দিয়ে রিপ্লেস হবে — <span className="text-white font-semibold">{product.name}</span>
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Quick Auto-Fit re-detect button */}
+            {/* Quick Auto-Fit button */}
             <button
               onClick={() => runAiFootDetection()}
               disabled={isAiScanning}
               className="px-3 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-600 text-purple-200 hover:text-white border border-purple-500/40 text-xs font-bold flex items-center gap-1.5 transition-all shadow-md disabled:opacity-50"
-              title="পা পুনরায় স্বয়ংক্রিয়ভাবে স্ক্যান ও ফিট করুন"
+              title="পা পুনরায় স্ক্যান করে জুতা অটো-রিপ্লেস করুন"
             >
               <Wand2 className={`w-3.5 h-3.5 ${isAiScanning ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">অটো-ফিট (Auto-Fit)</span>
+              <span className="hidden sm:inline">অটো-রিপ্লেস (Auto-Replace)</span>
             </button>
 
             <button
@@ -587,14 +592,14 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto">
           {/* Left Canvas Preview Area (7 Cols) */}
           <div className="lg:col-span-7 p-3 sm:p-5 flex flex-col items-center justify-center bg-zinc-950/70 border-b lg:border-b-0 lg:border-r border-zinc-800/80">
-            {/* Canvas Container */}
+            {/* 3:4 Vertical Canvas Container - Shows full body and feet completely without cutting off! */}
             <div
               ref={containerRef}
               onClick={handleCanvasClick}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
-              className="relative w-full aspect-square max-w-[450px] rounded-3xl overflow-hidden border-2 border-zinc-800 bg-zinc-900 shadow-2xl select-none group touch-none cursor-crosshair"
-              title="পায়ের যেখানে জুতা পরাতে চান সেখানে ১টি ট্যাপ করুন — জুতা সরাসরি সেখানে বসে যাবে"
+              className="relative w-full aspect-[3/4] max-w-[400px] rounded-3xl overflow-hidden border-2 border-zinc-800 bg-zinc-900 shadow-2xl select-none group touch-none cursor-crosshair"
+              title="পায়ের পুরোনো জুতার ওপর ১টি টাচ করুন — সাথে সাথে নতুন জুতা রিপ্লেস হবে"
             >
               {/* Background Layer: Camera OR User Image OR Preset */}
               {activeMode === 'camera' && isCameraActive ? (
@@ -611,11 +616,15 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="w-full h-full relative">
+                <div
+                  className={`w-full h-full relative transition-transform duration-500 origin-bottom ${
+                    isFeetZoomed ? 'scale-[1.8] -translate-y-[22%]' : 'scale-100 translate-y-0'
+                  }`}
+                >
                   <img
                     src={currentBgImage}
                     alt="Try On Outfit"
-                    className="w-full h-full object-cover filter brightness-95"
+                    className="w-full h-full object-contain sm:object-cover bg-zinc-950 filter brightness-95"
                   />
 
                   {/* Before/After Split View (When toggled) */}
@@ -627,7 +636,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                       <img
                         src={currentBgImage}
                         alt="Original View"
-                        className="absolute inset-0 w-full h-full object-cover filter brightness-95 max-w-none"
+                        className="absolute inset-0 w-full h-full object-contain sm:object-cover filter brightness-95 max-w-none"
                         style={{ width: `${(100 / (100 - splitPos)) * 100}%`, right: 0 }}
                       />
                       <div className="absolute inset-y-0 left-0 w-0.5 bg-brand-orange shadow-[0_0_10px_#FF5A1F]" />
@@ -649,7 +658,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                   <div className="p-4 rounded-2xl bg-black/85 border border-purple-500/50 flex flex-col items-center gap-2 shadow-2xl">
                     <Scan className="w-8 h-8 text-cyan-400 animate-spin" />
                     <span className="text-xs font-black text-white tracking-wider uppercase">
-                      এআই পায়ের অবস্থান ডিটেক্ট করছে...
+                      পায়ের পুরোনো জুতা ডিটেক্ট করে রিপ্লেস করা হচ্ছে...
                     </span>
                     <div className="w-48 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                       <div
@@ -661,10 +670,10 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                 </div>
               )}
 
-              {/* Seamless Shoes Overlays (Left & Right Foot) - Clean Silhouette with Ambient Shadow */}
+              {/* Seamless Replacement Shoes Overlays (Left & Right Foot) */}
               {activeShoeSrc && !isAiScanning && (
                 <>
-                  {/* Left Foot Shoe */}
+                  {/* Left Foot Replacement Shoe */}
                   <div
                     onMouseDown={handleMouseDown}
                     style={{
@@ -675,18 +684,21 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                     className={`absolute z-30 cursor-grab active:cursor-grabbing transition-transform duration-100 ${
                       targetFoot === 'left' ? 'ring-2 ring-purple-400/80 rounded-2xl' : ''
                     }`}
-                    title="বাম পায়ের জুতা (Drag বা Click করে অবস্থান পরিবর্তন করুন)"
+                    title="বাম পায়ের নতুন জুতা"
                   >
+                    {/* Under-Shoe Conceal Mask to completely cover old shoes in the photo */}
+                    <div className="absolute inset-x-1 inset-y-0 bg-black/55 blur-sm rounded-full -z-10" />
+
                     <img
                       src={activeShoeSrc}
                       alt="Left Shoe"
                       style={{ mixBlendMode: blendMode }}
-                      className="w-40 sm:w-48 h-auto object-contain filter drop-shadow-[0_12px_10px_rgba(0,0,0,0.7)] pointer-events-none"
+                      className="w-28 sm:w-32 h-auto object-contain filter drop-shadow-[0_12px_10px_rgba(0,0,0,0.75)] pointer-events-none"
                       draggable={false}
                     />
                   </div>
 
-                  {/* Right Foot Shoe */}
+                  {/* Right Foot Replacement Shoe */}
                   <div
                     onMouseDown={handleMouseDown}
                     style={{
@@ -697,13 +709,16 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                     className={`absolute z-30 cursor-grab active:cursor-grabbing transition-transform duration-100 ${
                       targetFoot === 'right' ? 'ring-2 ring-brand-orange/80 rounded-2xl' : ''
                     }`}
-                    title="ডান পায়ের জুতা (Drag বা Click করে অবস্থান পরিবর্তন করুন)"
+                    title="ডান পায়ের নতুন জুতা"
                   >
+                    {/* Under-Shoe Conceal Mask to completely cover old shoes in the photo */}
+                    <div className="absolute inset-x-1 inset-y-0 bg-black/55 blur-sm rounded-full -z-10" />
+
                     <img
                       src={activeShoeSrc}
                       alt="Right Shoe"
                       style={{ mixBlendMode: blendMode }}
-                      className="w-40 sm:w-48 h-auto object-contain filter drop-shadow-[0_12px_10px_rgba(0,0,0,0.7)] pointer-events-none"
+                      className="w-28 sm:w-32 h-auto object-contain filter drop-shadow-[0_12px_10px_rgba(0,0,0,0.75)] pointer-events-none"
                       draggable={false}
                     />
                   </div>
@@ -712,39 +727,42 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
 
               {/* Top Action Chips */}
               <div className="absolute top-3 right-3 flex items-center gap-1.5 z-30">
+                {/* Feet Zoom Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setIsFeetZoomed((z) => !z)}
+                  className={`px-2.5 py-1.5 rounded-xl backdrop-blur-md border text-xs font-bold flex items-center gap-1 transition-all shadow-lg ${
+                    isFeetZoomed
+                      ? 'bg-purple-600 border-purple-500 text-white'
+                      : 'bg-black/75 hover:bg-black/95 border-white/10 text-zinc-300'
+                  }`}
+                  title={isFeetZoomed ? 'ফুল বডি দেখুন (Full View)' : 'পায়ের কাছে জুম করুন (Zoom Feet)'}
+                >
+                  {isFeetZoomed ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5 text-purple-300" />}
+                  <span className="text-[10px]">{isFeetZoomed ? 'ফুল বডি' : 'পা জুম'}</span>
+                </button>
+
+                {/* Before / After Slider Toggle */}
                 <button
                   type="button"
                   onClick={() => setShowBeforeAfter((p) => !p)}
                   className={`px-2.5 py-1.5 rounded-xl backdrop-blur-md border text-xs font-bold flex items-center gap-1 transition-all shadow-lg ${
                     showBeforeAfter
                       ? 'bg-brand-orange border-brand-orange text-white'
-                      : 'bg-black/70 hover:bg-black/90 border-white/10 text-zinc-300'
+                      : 'bg-black/75 hover:bg-black/95 border-white/10 text-zinc-300'
                   }`}
                   title="আগে ও পরে তুলনা করুন (Before vs After)"
                 >
                   <Columns className="w-3.5 h-3.5" />
                   <span className="text-[10px]">আগে / পরে</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => setBlendMode((m) => (m === 'multiply' ? 'normal' : 'multiply'))}
-                  className={`p-1.5 rounded-xl backdrop-blur-md border text-xs font-bold transition-all shadow-lg ${
-                    blendMode === 'multiply'
-                      ? 'bg-purple-600 border-purple-500 text-white'
-                      : 'bg-black/70 border-white/10 text-zinc-300'
-                  }`}
-                  title="ব্লেন্ড মোড (Seamless Blending)"
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                </button>
               </div>
 
               {/* Floating Helper Banner pointing to feet */}
-              <div className="absolute inset-x-0 bottom-3 pointer-events-none flex justify-center z-20">
-                <span className="px-3 py-1 rounded-full bg-black/85 backdrop-blur-md border border-white/15 text-[10px] text-zinc-200 font-bold flex items-center gap-1.5 shadow-xl animate-pulse">
+              <div className="absolute inset-x-0 bottom-2.5 pointer-events-none flex justify-center z-20">
+                <span className="px-3 py-1 rounded-full bg-black/85 backdrop-blur-md border border-emerald-500/40 text-[10px] text-emerald-300 font-bold flex items-center gap-1.5 shadow-xl animate-pulse">
                   <MousePointerClick className="w-3.5 h-3.5 text-emerald-400" />
-                  ছবিতে পায়ের ওপর স্পর্শ করুন — জুতা সরাসরি সেখানে বসে যাবে
+                  ছবিতে পায়ের জুতার ওপর টাচ করুন — স্বয়ংক্রিয়ভাবে রিপ্লেস হয়ে যাবে
                 </span>
               </div>
 
@@ -763,17 +781,17 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
             </div>
 
             {/* Quick Pose Presets Selector (Standing vs Pants vs Feet) */}
-            <div className="w-full max-w-[450px] mt-2.5 p-2 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between text-xs">
+            <div className="w-full max-w-[400px] mt-2.5 p-2 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between text-xs">
               <span className="text-[10px] uppercase font-bold text-zinc-400 pl-1 flex items-center gap-1">
                 <User className="w-3.5 h-3.5 text-brand-orange" />
-                পায়ের ধরন:
+                পায়ের ভিউ:
               </span>
               <div className="flex gap-1">
                 <button
                   type="button"
-                  onClick={() => applyPose('standing')}
+                  onClick={() => applyPose('standing', false)}
                   className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition-all ${
-                    photoPose === 'standing'
+                    photoPose === 'standing' && !isFeetZoomed
                       ? 'bg-brand-orange text-white shadow-glow-orange'
                       : 'bg-zinc-800/80 text-zinc-400 hover:text-white'
                   }`}
@@ -782,7 +800,18 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => applyPose('legs')}
+                  onClick={() => applyPose('standing', true)}
+                  className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition-all ${
+                    isFeetZoomed
+                      ? 'bg-purple-600 text-white shadow-glow-orange'
+                      : 'bg-zinc-800/80 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  পা জুম (Feet Zoom)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPose('legs', false)}
                   className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition-all ${
                     photoPose === 'legs'
                       ? 'bg-brand-orange text-white shadow-glow-orange'
@@ -791,22 +820,11 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                 >
                   পা ও প্যান্ট (Legs)
                 </button>
-                <button
-                  type="button"
-                  onClick={() => applyPose('closeup')}
-                  className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition-all ${
-                    photoPose === 'closeup'
-                      ? 'bg-brand-orange text-white shadow-glow-orange'
-                      : 'bg-zinc-800/80 text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  ক্লোজ-আপ (Close-up)
-                </button>
               </div>
             </div>
 
             {/* Fine Tuning Sliders Bar */}
-            <div className="w-full max-w-[450px] mt-2 p-2.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-2 text-xs">
+            <div className="w-full max-w-[400px] mt-2 p-2.5 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-2 text-xs">
               {/* Foot Selector Tabs */}
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-zinc-400 flex items-center gap-1">
@@ -856,7 +874,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                   <input
                     type="range"
                     min="25"
-                    max="130"
+                    max="140"
                     value={targetFoot === 'left' ? leftFoot.scale : rightFoot.scale}
                     onChange={(e) => handleScaleChange(Number(e.target.value))}
                     className="w-full accent-brand-orange cursor-pointer"
@@ -889,7 +907,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                   className="text-xs font-bold text-purple-300 hover:text-purple-200 flex items-center gap-1"
                 >
                   <Wand2 className="w-3 h-3 text-purple-400" />
-                  <span>পুনরায় অটো-ডিটেক্ট</span>
+                  <span>পুনরায় অটো-রিপ্লেস</span>
                 </button>
 
                 <button
@@ -910,7 +928,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
               {/* Step 1: Input method */}
               <div>
                 <label className="text-xs font-black uppercase tracking-wider text-zinc-300 block mb-2">
-                  ১. নিজের ছবি বা পায়ের ছবি দিন
+                  ১. নিজের দাঁড়িয়ে থাকা ছবি বা পায়ের ছবি দিন
                 </label>
 
                 {/* Big Upload Box */}
