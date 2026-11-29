@@ -28,10 +28,25 @@ export async function getDb(): Promise<Database> {
   await dbInstance.run('PRAGMA foreign_keys = ON;');
 
   // Run schema migrations
-  const schemaPath = path.resolve(__dirname, './schema.sql');
+  let schemaPath = path.resolve(__dirname, './schema.sql');
+  if (!fs.existsSync(schemaPath)) schemaPath = path.resolve(__dirname, '../../src/db/schema.sql');
+  if (!fs.existsSync(schemaPath)) schemaPath = path.resolve(process.cwd(), 'src/db/schema.sql');
+  if (!fs.existsSync(schemaPath)) schemaPath = path.resolve(process.cwd(), 'server/src/db/schema.sql');
+
   if (fs.existsSync(schemaPath)) {
     const schemaSql = fs.readFileSync(schemaPath, 'utf8');
     await dbInstance.exec(schemaSql);
+  }
+
+  // Auto-seed default data and admin if database is newly initialized
+  try {
+    const userCount = await dbInstance.get('SELECT COUNT(*) as count FROM users');
+    if (!userCount || userCount.count === 0) {
+      const { seed } = await import('./seed');
+      await seed();
+    }
+  } catch (seedErr) {
+    console.warn('Initial seed verification notice:', seedErr);
   }
 
   return dbInstance;
