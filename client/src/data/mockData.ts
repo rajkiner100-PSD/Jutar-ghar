@@ -247,9 +247,9 @@ export const fallbackProducts: Product[] = [
     total_stock: 24,
     avg_rating: 4.7,
     review_count: 12,
-    primary_image: 'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=1000&q=80',
+    primary_image: 'https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=1000&q=80',
     images: [
-      { id: 8, product_id: 4, image_url: 'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=1000&q=80', is_primary: 1, display_order: 1 },
+      { id: 8, product_id: 4, image_url: 'https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=1000&q=80', is_primary: 1, display_order: 1 },
     ],
     variants: [
       { id: 16, product_id: 4, size: '40', color: 'White / Forest Green', color_hex: '#1B4D3E', sku: 'BB550WT1-40', stock_quantity: 5 },
@@ -496,9 +496,9 @@ export const fallbackProducts: Product[] = [
     total_stock: 22,
     avg_rating: 4.6,
     review_count: 11,
-    primary_image: 'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=1000&q=80',
+    primary_image: 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=1000&q=80',
     images: [
-      { id: 18, product_id: 11, image_url: 'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=1000&q=80', is_primary: 1, display_order: 1 },
+      { id: 18, product_id: 11, image_url: 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=1000&q=80', is_primary: 1, display_order: 1 },
     ],
     variants: [
       { id: 52, product_id: 11, size: '40', color: 'Fluro Neon / Charcoal', color_hex: '#CCFF00', sku: 'LOT-SPD-88-40', stock_quantity: 4 },

@@ -300,7 +300,7 @@ export async function seed() {
       is_trending: 1,
       is_new_arrival: 1,
       images: [
-        'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=1000&q=80',
+        'https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=1000&q=80',
         'https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?auto=format&fit=crop&w=1000&q=80',
       ],
       variants: [
@@ -490,8 +490,8 @@ export async function seed() {
       is_trending: 1,
       is_new_arrival: 1,
       images: [
-        'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=1000&q=80',
-        'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1000&q=80',
+        'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=1000&q=80',
+        'https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=1000&q=80',
       ],
       variants: [
         { size: '40', color: 'Fluro Neon / Charcoal', color_hex: '#CCFF00', sku: 'LOT-SPD-88-40', stock: 4 },
