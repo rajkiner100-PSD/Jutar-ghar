@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { X, Star, ShoppingBag, ShieldCheck, Truck, Check } from 'lucide-react';
+import { X, Star, ShoppingBag, ShieldCheck, Truck, Check, Sparkles } from 'lucide-react';
 import { Product, ProductVariant } from '../../types';
 import { useCart } from '../../context/CartContext';
 import api from '../../services/api';
@@ -243,6 +243,15 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                   {!selectedVariant || selectedVariant.stock_quantity <= 0 ? 'Out of Stock' : 'Add to Shopping Bag'}
                 </span>
               </button>
+
+              <Link
+                to={`/product/${fullProduct.slug}`}
+                onClick={onClose}
+                className="w-full py-2.5 px-3 rounded-xl bg-purple-950/40 border border-purple-500/30 hover:border-purple-400 text-purple-300 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition-all"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+                <span>ভার্চুয়াল ট্রাই-অন (Try On Shoes)</span>
+              </Link>
 
               <Link
                 to={`/product/${fullProduct.slug}`}

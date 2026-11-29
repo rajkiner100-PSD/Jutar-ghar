@@ -14,12 +14,14 @@ import {
   MessageSquare,
   ArrowRight,
   Sparkles,
+  Camera,
 } from 'lucide-react';
 import { Product, ProductVariant, Review } from '../types';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useToast } from '../context/ToastContext';
 import { SizeGuideModal } from '../components/common/SizeGuideModal';
+import { VirtualTryOnModal } from '../components/shop/VirtualTryOnModal';
 import { ProductCard } from '../components/shop/ProductCard';
 import { fallbackProducts } from '../data/mockData';
 import api from '../services/api';
@@ -39,6 +41,7 @@ export const ProductDetailsPage: React.FC = () => {
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [tryOnModalOpen, setTryOnModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'desc' | 'specs' | 'shipping' | 'reviews'>('desc');
 
   // Review Form State
@@ -233,6 +236,16 @@ export const ProductDetailsPage: React.FC = () => {
                 SAVE {discountPercent}%
               </span>
             )}
+
+            {/* Virtual Try-On floating button on Image */}
+            <button
+              type="button"
+              onClick={() => setTryOnModalOpen(true)}
+              className="absolute bottom-4 right-4 px-3.5 py-2 rounded-2xl bg-black/80 hover:bg-black/95 backdrop-blur-md border border-purple-500/50 hover:border-purple-400 text-white text-xs font-bold flex items-center gap-2 shadow-2xl transition-all group hover:scale-105"
+            >
+              <Sparkles className="w-4 h-4 text-purple-400 group-hover:rotate-12 transition-transform animate-pulse" />
+              <span>ভার্চুয়াল ট্রাই-অন (Try On)</span>
+            </button>
           </div>
 
           {/* Thumbnails row */}
@@ -449,6 +462,37 @@ export const ProductDetailsPage: React.FC = () => {
               >
                 <span>Instant Buy Now with Cash on Delivery</span>
                 <ArrowRight className="w-4 h-4" />
+              </button>
+
+              {/* Virtual Try-On Studio Button */}
+              <button
+                type="button"
+                onClick={() => setTryOnModalOpen(true)}
+                className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-purple-950/70 via-indigo-950/50 to-zinc-900 border border-purple-500/40 hover:border-purple-400 text-left transition-all duration-300 group hover:shadow-[0_0_25px_rgba(168,85,247,0.25)] flex items-center justify-between"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-brand-orange flex items-center justify-center text-white shrink-0 group-hover:scale-110 transition-transform shadow-glow-orange">
+                    <Sparkles className="w-5 h-5 animate-pulse" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs sm:text-sm font-black text-white tracking-wide uppercase">
+                        ভার্চুয়াল ট্রাই-অন (Virtual Try-On)
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-500 text-white tracking-widest shadow-sm">
+                        AI LOOK
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                      নিজের পায়ের ছবি বা মডেল লুকে দেখুন — আপনাকে কেমন মানাবে
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/40 text-xs font-bold group-hover:bg-purple-500 group-hover:text-white transition-all">
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>ট্রাই করুন</span>
+                </div>
               </button>
             </div>
           </div>
@@ -677,6 +721,19 @@ export const ProductDetailsPage: React.FC = () => {
 
       {/* Size Guide Modal */}
       <SizeGuideModal isOpen={sizeGuideOpen} onClose={() => setSizeGuideOpen(false)} />
+
+      {/* Virtual Try-On Modal */}
+      <VirtualTryOnModal
+        isOpen={tryOnModalOpen}
+        onClose={() => setTryOnModalOpen(false)}
+        product={product}
+        selectedVariant={selectedVariant}
+        onSelectVariant={(v) => {
+          setSelectedVariant(v);
+          setSelectedSize(v.size);
+          setSelectedColor(v.color);
+        }}
+      />
     </div>
   );
 };
