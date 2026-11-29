@@ -258,11 +258,15 @@ function getAllSavedOrders() {
     payment_status: o.payment_status || (o.payment_method === 'cod' ? 'pending' : 'paid'),
     payment_method: o.payment_method || 'cod',
     total_amount: Number(o.total_amount || o.total || 2000),
-    items: (o.items || []).map((it: any) => ({
-      ...it,
-      product_image: it.product_image || it.image_url || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80',
-      image_url: it.image_url || it.product_image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80',
-    })),
+    items: (o.items || []).map((it: any) => {
+      const matchProd = fallbackProducts.find((p) => p.id === it.product_id || p.name === it.product_name);
+      const resolvedImg = it.product_image || it.image_url || matchProd?.primary_image || (matchProd?.images?.[0]?.image_url) || '';
+      return {
+        ...it,
+        product_image: resolvedImg,
+        image_url: resolvedImg,
+      };
+    }),
   }));
 
   const normalizedFallback = fallbackOrders.map((o: any) => ({
@@ -631,15 +635,19 @@ function handleFallback(config: any) {
       payment_status: body.payment_method === 'cod' ? 'pending' : 'paid',
       order_status: 'confirmed',
       created_at: new Date().toISOString(),
-      items: (body.items || []).map((it: any, i: number) => ({
-        id: it.variant_id || (i + 1),
-        product_name: 'Selected Footwear',
-        price: 2000,
-        quantity: it.quantity || 1,
-        total: 2000 * (it.quantity || 1),
-        product_image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80',
-        image_url: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80',
-      })),
+      items: (body.items || []).map((it: any, i: number) => {
+        const matchProd = fallbackProducts.find((p) => p.id === it.product_id);
+        const resolvedImg = it.product_image || it.image_url || matchProd?.primary_image || (matchProd?.images?.[0]?.image_url) || '';
+        return {
+          id: it.variant_id || (i + 1),
+          product_name: it.product_name || matchProd?.name || 'Selected Footwear',
+          price: it.price || matchProd?.sale_price || 2000,
+          quantity: it.quantity || 1,
+          total: (it.price || matchProd?.sale_price || 2000) * (it.quantity || 1),
+          product_image: resolvedImg,
+          image_url: resolvedImg,
+        };
+      }),
     };
 
     try {

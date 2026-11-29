@@ -10,6 +10,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { Order } from '../types';
+import { fallbackProducts } from '../data/mockData';
 import api from '../services/api';
 
 export const OrderConfirmationPage: React.FC = () => {
@@ -190,24 +191,33 @@ export const OrderConfirmationPage: React.FC = () => {
             Shoes in this Package
           </h3>
           <div className="divide-y divide-zinc-800/80">
-            {order.items.map((it, idx) => (
-              <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800">
-                    <img src={it.product_image || (it as any).image_url || ''} alt="" className="w-full h-full object-cover" />
+            {order.items.map((it, idx) => {
+              const matchProd = fallbackProducts.find((p) => p.id === (it as any).product_id || p.name === it.product_name);
+              const imgUrl = it.product_image || (it as any).image_url || matchProd?.primary_image || (matchProd?.images?.[0]?.image_url) || '';
+
+              return (
+                <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800 flex items-center justify-center">
+                      {imgUrl ? (
+                        <img src={imgUrl} alt={it.product_name} className="w-full h-full object-cover" />
+                      ) : (
+                        <Package className="w-6 h-6 text-zinc-600" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-bold text-white">{it.product_name}</p>
+                      <p className="text-zinc-400 text-[11px] mt-0.5">
+                        Size: {it.size} • Color: {it.color} • Qty: {it.quantity}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-bold text-white">{it.product_name}</p>
-                    <p className="text-zinc-400 text-[11px] mt-0.5">
-                      Size: {it.size} • Color: {it.color} • Qty: {it.quantity}
-                    </p>
-                  </div>
+                  <span className="font-bold text-white">
+                    ৳{(it.price * it.quantity).toLocaleString('en-BD')}
+                  </span>
                 </div>
-                <span className="font-bold text-white">
-                  ৳{(it.price * it.quantity).toLocaleString('en-BD')}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

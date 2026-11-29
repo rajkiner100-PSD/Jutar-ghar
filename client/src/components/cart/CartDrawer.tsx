@@ -96,21 +96,36 @@ export const CartDrawer: React.FC = () => {
                 </button>
               </div>
             ) : (
-              cart.map((item) => (
-                <div
-                  key={item.variant.id}
-                  className="flex gap-4 p-3 rounded-xl bg-zinc-900/80 border border-zinc-800/80 hover:border-zinc-700 transition-colors"
-                >
-                  {/* Shoe Thumbnail */}
-                  <div className="w-20 h-20 rounded-lg bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800">
-                    <img
-                      src={item.product.primary_image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400'}
-                      alt={item.product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+              cart.map((item) => {
+                const itemImg =
+                  item.product.primary_image ||
+                  (Array.isArray(item.product.images) && item.product.images.length > 0
+                    ? (typeof item.product.images[0] === 'string'
+                        ? item.product.images[0]
+                        : (item.product.images[0].image_url || (item.product.images[0] as any).url))
+                    : '') ||
+                  (item.product as any).image_url ||
+                  '';
 
-                  {/* Item Info */}
+                return (
+                  <div
+                    key={item.variant.id}
+                    className="flex gap-4 p-3 rounded-xl bg-zinc-900/80 border border-zinc-800/80 hover:border-zinc-700 transition-colors"
+                  >
+                    {/* Shoe Thumbnail */}
+                    <div className="w-20 h-20 rounded-lg bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800 flex items-center justify-center">
+                      {itemImg ? (
+                        <img
+                          src={itemImg}
+                          alt={item.product.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ShoppingBag className="w-8 h-8 text-zinc-600" />
+                      )}
+                    </div>
+
+                    {/* Item Info */}
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
                       <div className="flex items-start justify-between gap-2">
@@ -166,7 +181,8 @@ export const CartDrawer: React.FC = () => {
                     </div>
                   </div>
                 </div>
-              ))
+              );
+            })
             )}
           </div>
 

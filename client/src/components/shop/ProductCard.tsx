@@ -24,6 +24,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const isLowStock = product.total_stock !== undefined && product.total_stock > 0 && product.total_stock <= 5;
   const isOutOfStock = product.total_stock !== undefined && product.total_stock <= 0;
 
+  const cardImage =
+    product.primary_image ||
+    (Array.isArray(product.images) && product.images.length > 0
+      ? (typeof product.images[0] === 'string'
+          ? product.images[0]
+          : (product.images[0].image_url || (product.images[0] as any).url))
+      : '') ||
+    (product as any).image_url ||
+    '';
+
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -87,7 +97,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* Product Image Frame */}
         <Link to={`/product/${product.slug}`} className="relative aspect-square w-full bg-zinc-950 overflow-hidden block">
           <img
-            src={product.primary_image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600'}
+            src={cardImage}
             alt={product.name}
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
             loading="lazy"

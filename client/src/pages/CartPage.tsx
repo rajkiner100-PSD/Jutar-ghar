@@ -81,17 +81,32 @@ export const CartPage: React.FC = () => {
         {/* Cart Items Column */}
         <div className="lg:col-span-2 space-y-4">
           <div className="divide-y divide-zinc-800/80 bg-[#141414] border border-zinc-800/80 rounded-3xl p-6">
-            {cart.map((item) => (
-              <div key={item.variant.id} className="py-6 first:pt-0 last:pb-0 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
-                {/* Image & Title */}
-                <div className="flex gap-4 items-center">
-                  <div className="w-20 h-20 rounded-2xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800">
-                    <img
-                      src={item.product.primary_image || ''}
-                      alt={item.product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+            {cart.map((item) => {
+              const itemImg =
+                item.product.primary_image ||
+                (Array.isArray(item.product.images) && item.product.images.length > 0
+                  ? (typeof item.product.images[0] === 'string'
+                      ? item.product.images[0]
+                      : (item.product.images[0].image_url || (item.product.images[0] as any).url))
+                  : '') ||
+                (item.product as any).image_url ||
+                '';
+
+              return (
+                <div key={item.variant.id} className="py-6 first:pt-0 last:pb-0 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
+                  {/* Image & Title */}
+                  <div className="flex gap-4 items-center">
+                    <div className="w-20 h-20 rounded-2xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800 flex items-center justify-center">
+                      {itemImg ? (
+                        <img
+                          src={itemImg}
+                          alt={item.product.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ShoppingBag className="w-8 h-8 text-zinc-600" />
+                      )}
+                    </div>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-brand-orange block">
                       {item.product.brand_name || 'AUTHENTIC'}
@@ -154,7 +169,8 @@ export const CartPage: React.FC = () => {
                   </button>
                 </div>
               </div>
-            ))}
+            );
+          })}
           </div>
         </div>
 

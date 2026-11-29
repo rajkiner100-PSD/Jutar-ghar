@@ -30,7 +30,27 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem('jutar_ghor_cart');
-      return saved ? JSON.parse(saved) : [];
+      if (!saved) return [];
+      const parsed: CartItem[] = JSON.parse(saved);
+      return parsed.map((item) => {
+        if (!item.product) return item;
+        const resolvedImage =
+          item.product.primary_image ||
+          (Array.isArray(item.product.images) && item.product.images.length > 0
+            ? (typeof item.product.images[0] === 'string'
+                ? item.product.images[0]
+                : (item.product.images[0].image_url || (item.product.images[0] as any).url))
+            : null) ||
+          (item.product as any).image_url ||
+          '';
+        return {
+          ...item,
+          product: {
+            ...item.product,
+            primary_image: resolvedImage,
+          },
+        };
+      });
     } catch {
       return [];
     }
@@ -86,8 +106,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return false;
     }
 
+    const resolvedImage =
+      product.primary_image ||
+      (Array.isArray(product.images) && product.images.length > 0
+        ? (typeof product.images[0] === 'string'
+            ? product.images[0]
+            : (product.images[0].image_url || (product.images[0] as any).url))
+        : null) ||
+      (product as any).image_url ||
+      '';
+
+    const normalizedProduct: Product = {
+      ...product,
+      primary_image: resolvedImage,
+    };
+
     const existingIndex = cart.findIndex((item) => item.variant.id === variant.id);
-    const unitPrice = product.sale_price + (variant.additional_price || 0);
+    const unitPrice = normalizedProduct.sale_price + (variant.additional_price || 0);
 
     if (existingIndex > -1) {
       const currentQty = cart[existingIndex].quantity;
@@ -104,6 +139,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const updated = [...cart];
       updated[existingIndex].quantity = newQty;
+      // Also ensure primary_image is fresh
+      if (!updated[existingIndex].product.primary_image && resolvedImage) {
+        updated[existingIndex].product.primary_image = resolvedImage;
+      }
       setCart(updated);
     } else {
       if (quantity > variant.stock_quantity) {
@@ -118,7 +157,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCart((prev) => [
         ...prev,
         {
-          product,
+          product: normalizedProduct,
           variant,
           quantity,
           selected_size: variant.size,

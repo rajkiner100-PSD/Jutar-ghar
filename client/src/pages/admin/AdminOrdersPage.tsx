@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Order, OrderStatus, PaymentStatus } from '../../types';
 import { useToast } from '../../context/ToastContext';
-import { fallbackOrders } from '../../data/mockData';
+import { fallbackOrders, fallbackProducts } from '../../data/mockData';
 import api from '../../services/api';
 
 const getInitialOrders = () => {
@@ -38,11 +38,15 @@ const getInitialOrders = () => {
       payment_status: o.payment_status || (o.payment_method === 'cod' ? 'pending' : 'paid'),
       payment_method: o.payment_method || 'cod',
       total_amount: Number(o.total_amount || o.total || 2000),
-      items: (o.items || []).map((it: any) => ({
-        ...it,
-        product_image: it.product_image || it.image_url || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80',
-        image_url: it.image_url || it.product_image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80',
-      })),
+      items: (o.items || []).map((it: any) => {
+        const matchProd = fallbackProducts.find((p) => p.id === it.product_id || p.name === it.product_name);
+        const resolvedImg = it.product_image || it.image_url || matchProd?.primary_image || (matchProd?.images?.[0]?.image_url) || '';
+        return {
+          ...it,
+          product_image: resolvedImg,
+          image_url: resolvedImg,
+        };
+      }),
     }));
     const normalizedFallback = fallbackOrders.map((o: any) => ({
       ...o,

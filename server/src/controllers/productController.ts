@@ -193,6 +193,7 @@ export async function getProductBySlug(req: Request, res: Response): Promise<voi
         b.logo_url as brand_logo,
         c.name as category_name,
         c.slug as category_slug,
+        (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, display_order ASC LIMIT 1) as primary_image,
         (SELECT SUM(stock_quantity) FROM product_variants WHERE product_id = p.id) as total_stock,
         (SELECT AVG(rating) FROM reviews WHERE product_id = p.id AND is_approved = 1) as avg_rating,
         (SELECT COUNT(*) FROM reviews WHERE product_id = p.id AND is_approved = 1) as review_count
@@ -218,6 +219,11 @@ export async function getProductBySlug(req: Request, res: Response): Promise<voi
        FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, display_order ASC`,
       [product.id]
     );
+
+    const primaryImg = product.images.find((img: any) => img.is_primary === 1) || product.images[0];
+    if (primaryImg && !product.primary_image) {
+      product.primary_image = primaryImg.image_url;
+    }
 
     // Fetch Variants (Size & Color combinations with stock)
     product.variants = await db.all(

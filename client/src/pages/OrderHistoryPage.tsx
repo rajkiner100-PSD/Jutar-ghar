@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, ArrowRight, Truck, ExternalLink, Calendar } from 'lucide-react';
 import { Order } from '../types';
+import { fallbackProducts } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
@@ -136,24 +137,33 @@ export const OrderHistoryPage: React.FC = () => {
 
               {/* Items in this order */}
               <div className="divide-y divide-zinc-800/60">
-                {order.items?.map((it, idx) => (
-                  <div key={idx} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800">
-                        <img src={it.product_image || ''} alt="" className="w-full h-full object-cover" />
+                {order.items?.map((it, idx) => {
+                  const matchProd = fallbackProducts.find((p) => p.id === (it as any).product_id || p.name === it.product_name);
+                  const imgUrl = it.product_image || (it as any).image_url || matchProd?.primary_image || (matchProd?.images?.[0]?.image_url) || '';
+
+                  return (
+                    <div key={idx} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800 flex items-center justify-center">
+                          {imgUrl ? (
+                            <img src={imgUrl} alt={it.product_name} className="w-full h-full object-cover" />
+                          ) : (
+                            <Package className="w-5 h-5 text-zinc-600" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-bold text-white">{it.product_name}</p>
+                          <p className="text-[10px] text-zinc-400">
+                            Size: {it.size} • Color: {it.color} • Qty: {it.quantity}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-bold text-white">{it.product_name}</p>
-                        <p className="text-[10px] text-zinc-400">
-                          Size: {it.size} • Color: {it.color} • Qty: {it.quantity}
-                        </p>
-                      </div>
+                      <span className="font-bold text-white">
+                        ৳{(it.price * it.quantity).toLocaleString('en-BD')}
+                      </span>
                     </div>
-                    <span className="font-bold text-white">
-                      ৳{(it.price * it.quantity).toLocaleString('en-BD')}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Summary Bottom */}

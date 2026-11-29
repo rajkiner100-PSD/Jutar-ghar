@@ -17,8 +17,16 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<string>('');
+  const initialImg =
+    product.primary_image ||
+    (Array.isArray(product.images) && product.images.length > 0
+      ? (typeof product.images[0] === 'string'
+          ? product.images[0]
+          : (product.images[0].image_url || (product.images[0] as any).url))
+      : '') ||
+    '';
   const [quantity, setQuantity] = useState<number>(1);
-  const [selectedImage, setSelectedImage] = useState<string>(product.primary_image || '');
+  const [selectedImage, setSelectedImage] = useState<string>(initialImg);
 
   useEffect(() => {
     // Fetch full product variants if needed
@@ -26,9 +34,11 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
       api.get(`/products/${product.slug}`).then((res) => {
         if (res.data?.product) {
           const p = res.data.product;
+          const resolvedImg = p.primary_image || (p.images && p.images.length > 0 ? p.images[0].image_url : '');
+          p.primary_image = resolvedImg;
           setFullProduct(p);
-          if (p.images && p.images.length > 0) {
-            setSelectedImage(p.images[0].image_url);
+          if (resolvedImg) {
+            setSelectedImage(resolvedImg);
           }
           if (p.variants && p.variants.length > 0) {
             const firstInStock = p.variants.find((v: ProductVariant) => v.stock_quantity > 0) || p.variants[0];

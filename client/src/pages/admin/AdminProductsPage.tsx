@@ -158,7 +158,7 @@ export const AdminProductsPage: React.FC = () => {
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800">
                             <img
-                              src={p.primary_image || ''}
+                              src={p.primary_image || (p.images && p.images.length > 0 ? (typeof p.images[0] === 'string' ? p.images[0] : p.images[0].image_url) : '')}
                               alt=""
                               className="w-full h-full object-cover"
                             />

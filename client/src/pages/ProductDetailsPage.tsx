@@ -53,14 +53,13 @@ export const ProductDetailsPage: React.FC = () => {
       try {
         setLoading(true);
         // Instant fallback match so the user never sees "Product Not Found"
-        const localMatch = fallbackProducts.find((p) => p.slug === slug || String(p.id) === slug) || fallbackProducts[0];
+        const localMatch = fallbackProducts.find((p) => p.slug === slug || String(p.id) === slug);
         if (localMatch) {
-          setProduct(localMatch);
-          if (localMatch.images && localMatch.images.length > 0) {
-            setSelectedImage(localMatch.images[0].image_url);
-          } else if (localMatch.primary_image) {
-            setSelectedImage(localMatch.primary_image);
-          }
+          const resolvedImg = localMatch.primary_image || (localMatch.images && localMatch.images.length > 0 ? localMatch.images[0].image_url : '');
+          const normalizedLocal = { ...localMatch, primary_image: resolvedImg };
+          setProduct(normalizedLocal);
+          setSelectedImage(resolvedImg);
+
           if (localMatch.variants && localMatch.variants.length > 0) {
             const firstAvailable = localMatch.variants.find((v: ProductVariant) => v.stock_quantity > 0) || localMatch.variants[0];
             setSelectedVariant(firstAvailable);
@@ -72,12 +71,10 @@ export const ProductDetailsPage: React.FC = () => {
         const res = await api.get(`/products/${slug}`);
         if (res.data?.product) {
           const p = res.data.product;
+          const resolvedImg = p.primary_image || (p.images && p.images.length > 0 ? p.images[0].image_url : '');
+          p.primary_image = resolvedImg;
           setProduct(p);
-          if (p.images && p.images.length > 0) {
-            setSelectedImage(p.images[0].image_url);
-          } else if (p.primary_image) {
-            setSelectedImage(p.primary_image);
-          }
+          setSelectedImage(resolvedImg || (p.images && p.images.length > 0 ? p.images[0].image_url : ''));
 
           if (p.variants && p.variants.length > 0) {
             const firstAvailable = p.variants.find((v: ProductVariant) => v.stock_quantity > 0) || p.variants[0];

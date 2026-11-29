@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   AlertCircle,
   HelpCircle,
+  ShoppingBag,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -131,17 +132,31 @@ export const CheckoutPage: React.FC = () => {
         payment_status: paymentMethod === 'cod' ? 'pending' : 'paid',
         order_status: 'confirmed',
         created_at: new Date().toISOString(),
-        items: cart.map((it) => ({
-          id: it.variant.id || Date.now(),
-          product_name: it.product.name,
-          size: it.variant.size,
-          color: it.variant.color,
-          price: it.product.sale_price,
-          quantity: it.quantity,
-          total: it.product.sale_price * it.quantity,
-          image_url: it.product.primary_image,
-          product_image: it.product.primary_image,
-        })),
+        items: cart.map((it) => {
+          const itemImg =
+            it.product.primary_image ||
+            (Array.isArray(it.product.images) && it.product.images.length > 0
+              ? (typeof it.product.images[0] === 'string'
+                  ? it.product.images[0]
+                  : (it.product.images[0].image_url || (it.product.images[0] as any).url))
+              : '') ||
+            (it.product as any).image_url ||
+            '';
+
+          return {
+            id: it.variant.id || Date.now(),
+            product_id: it.product.id,
+            variant_id: it.variant.id,
+            product_name: it.product.name,
+            size: it.variant.size,
+            color: it.variant.color,
+            price: it.unit_price || it.product.sale_price,
+            quantity: it.quantity,
+            total: (it.unit_price || it.product.sale_price) * it.quantity,
+            image_url: itemImg,
+            product_image: itemImg,
+          };
+        }),
       };
 
       let confirmedOrder: any = localOrderTemplate;
@@ -488,22 +503,38 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Compact items list */}
             <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
-              {cart.map((item) => (
-                <div key={item.variant.id} className="flex gap-3 items-center text-xs">
-                  <div className="w-12 h-12 rounded-xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800">
-                    <img src={item.product.primary_image || ''} alt="" className="w-full h-full object-cover" />
+              {cart.map((item) => {
+                const itemImg =
+                  item.product.primary_image ||
+                  (Array.isArray(item.product.images) && item.product.images.length > 0
+                    ? (typeof item.product.images[0] === 'string'
+                        ? item.product.images[0]
+                        : (item.product.images[0].image_url || (item.product.images[0] as any).url))
+                    : '') ||
+                  (item.product as any).image_url ||
+                  '';
+
+                return (
+                  <div key={item.variant.id} className="flex gap-3 items-center text-xs">
+                    <div className="w-12 h-12 rounded-xl bg-zinc-950 overflow-hidden shrink-0 border border-zinc-800 flex items-center justify-center">
+                      {itemImg ? (
+                        <img src={itemImg} alt={item.product.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <ShoppingBag className="w-5 h-5 text-zinc-600" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white font-bold truncate">{item.product.name}</p>
+                      <p className="text-[10px] text-zinc-400">
+                        Size: {item.selected_size} • Qty: {item.quantity}
+                      </p>
+                    </div>
+                    <span className="font-bold text-white">
+                      ৳{(item.unit_price * item.quantity).toLocaleString('en-BD')}
+                    </span>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white font-bold truncate">{item.product.name}</p>
-                    <p className="text-[10px] text-zinc-400">
-                      Size: {item.selected_size} • Qty: {item.quantity}
-                    </p>
-                  </div>
-                  <span className="font-bold text-white">
-                    ৳{(item.unit_price * item.quantity).toLocaleString('en-BD')}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Calculations */}
