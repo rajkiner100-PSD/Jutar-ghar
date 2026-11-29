@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: jutar-ghor-api
+    env: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: JWT_SECRET
+        value: jutar_ghor_super_secure_secret_2026_bd_shoes
+      - key: DB_PATH
+        value: ./jutarghor.db
